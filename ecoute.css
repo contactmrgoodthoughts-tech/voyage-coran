@@ -29,3 +29,7 @@
 .lmini .info{display:block;color:inherit;min-width:0;flex:1}
 .lmini .info b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lmini .info span{font-size:12px;opacity:.8}
+/* Noms de sourate en arabe d'abord */
+.dock .info b .dk-ar,.dk-ar{font-family:var(--font-quran);font-size:23px;line-height:1.5;font-weight:400}
+.rhead .ttl .ttl-ar{font-family:var(--font-quran);font-size:22px;line-height:1.55;font-weight:400}
+.resume .v-ar{font-family:var(--font-quran);font-size:28px;line-height:1.5;font-weight:400}
