@@ -94,7 +94,7 @@
   function meta() {
     if (!('mediaSession' in navigator)) return;
     const s = sur(P_.s);
-    navigator.mediaSession.metadata = new MediaMetadata({ title: `${s.n}. ${s.tr} · ${s.fr}`, artist: RECITER.name, album: t('appName'), artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+    navigator.mediaSession.metadata = new MediaMetadata({ title: `${s.ar.replace('سُورَةُ ', '')} · ${s.tr}`, artist: `${s.fr} · ${RECITER.name}`, album: t('appName'), artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
     const h = navigator.mediaSession.setActionHandler.bind(navigator.mediaSession);
     try { h('play', toggle); h('pause', toggle); h('nexttrack', () => skip(1)); h('previoustrack', () => skip(-1)); h('seekbackward', () => { la.currentTime = Math.max(0, la.currentTime - 15); }); h('seekforward', () => { la.currentTime = Math.min(la.duration || 0, la.currentTime + 15); }); h('seekto', d => { la.currentTime = d.seekTime; }); } catch (e) { }
   }
@@ -187,8 +187,8 @@
     mini.hidden = !show;
     document.documentElement.style.setProperty('--dock-h', (show || !$('#dock').hidden) ? '74px' : '0px');
     if (!show) return;
-    const s = sur(P_.s); document.getElementById('lmTitle').textContent = `${s.tr} · ${s.fr}`;
-    document.getElementById('lmSub').textContent = L('Mode écoute', 'وضع الاستماع') + ' · ' + RECITER.name;
+    const s = sur(P_.s); document.getElementById('lmTitle').innerHTML = `<span class="dk-ar">${s.ar.replace('سُورَةُ ', '')}</span>`;
+    document.getElementById('lmSub').textContent = s.fr + ' · ' + L('Mode écoute', 'وضع الاستماع');
     document.getElementById('lmPlay').innerHTML = P_.playing ? ICON.pause : ICON.play;
   }
 
