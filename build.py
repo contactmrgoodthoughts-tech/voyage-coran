@@ -1,6 +1,7 @@
 """Construit le site dans ./site : texte du Coran (tajwid Hafs + Hamidullah), polices, icônes, service worker.
 Lancé automatiquement par GitHub Actions à chaque mise à jour du dépôt."""
 import json, os, re, shutil, hashlib, math, urllib.request, datetime
+from tjfix import project, reference
 from PIL import Image, ImageDraw
 
 OUT = 'site'
@@ -21,10 +22,13 @@ meta = json.loads(get('https://archive.org/metadata/tafsir-ibnkathir-complet-fra
 PDF = {int(f['name'].split(' ')[0]): f['name'] for f in meta['files'] if f['name'].lower().endswith('.pdf') and f['name'].split(' ')[0].isdigit()}
 assert len(PDF) == 114
 tj = json.loads(get('https://api.alquran.cloud/v1/quran/quran-tajweed'))['data']['surahs']
+ut = json.loads(get('https://api.alquran.cloud/v1/quran/quran-uthmani'))['data']['surahs']
 fr = json.loads(get('https://api.alquran.cloud/v1/quran/fr.hamidullah'))['data']['surahs']
 out = []
-for s, f in zip(tj, fr):
-    ay = [[a['text'], b['text'], a['juz'], a['page'], a['hizbQuarter'], 1 if a['sajda'] else 0] for a, b in zip(s['ayahs'], f['ayahs'])]
+# Texte affiché = texte uthmani de référence (Tanzil) ; couleurs du tajwid reprojetées dessus
+for s, f, u in zip(tj, fr, ut):
+    ay = [[project(a['text'], reference(c['text'], s['number'], c['numberInSurah'])), b['text'], a['juz'], a['page'], a['hizbQuarter'], 1 if a['sajda'] else 0]
+          for a, b, c in zip(s['ayahs'], f['ayahs'], u['ayahs'])]
     out.append({'n': s['number'], 'ar': s['name'], 'tr': s['englishName'], 'fr': FR[s['number'] - 1],
                 't': 'M' if s['revelationType'] == 'Meccan' else 'D', 'pdf': PDF[s['number']], 'a': ay})
 assert sum(len(s['a']) for s in out) == 6236
@@ -32,8 +36,10 @@ json.dump(out, open(f'{OUT}/data/quran.json', 'w', encoding='utf-8'), ensure_asc
 
 # --- Polices (hébergées localement pour le hors ligne) ---
 css_all = ''.join(get('https://fonts.googleapis.com/css2?family=' + fam + '&display=swap') for fam in
-                  ('Amiri+Quran', 'Literata:wght@400;600', 'Instrument+Sans:wght@400;500;600', 'Noto+Naskh+Arabic:wght@400;600'))
-faces, seen = [], {}
+                  ('Literata:wght@400;600', 'Instrument+Sans:wght@400;500;600', 'Noto+Naskh+Arabic:wght@400;600'))
+# Amiri Quran complète (tous les signes coraniques : petit mîm, sukun rond, alif suscrit...)
+open(f'{OUT}/fonts/AmiriQuran-Regular.ttf', 'wb').write(get('https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/amiriquran/AmiriQuran-Regular.ttf', raw=True))
+faces, seen = ["@font-face{font-family:'Amiri Quran';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/AmiriQuran-Regular.ttf) format('truetype');}"], {'amiri': 'AmiriQuran-Regular.ttf'}
 for sub, body in re.findall(r'/\* ([\w-]+) \*/\s*@font-face \{(.*?)\}', css_all, re.S):
     if sub not in ('arabic', 'latin', 'latin-ext'): continue
     fam = re.search(r"font-family: '([^']+)'", body).group(1)
