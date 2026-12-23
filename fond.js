@@ -115,8 +115,19 @@
     const n = currentSurah(), s = sur(n), page = S().readMode === 'page';
     let inner;
     if (page) { const p = S().page, f = PAGES[p][0][0]; inner = `<b class="ttl-ar">${arName(f)}</b><span>${esc(sur(f).fr)} · ${t('page')} ${p}</span>`; }
-    else inner = `<b class="ttl-ar">${arName(n)}</b><span>${esc(s.fr)} · ${s.a.length} ${t('ayasWord')}</span>`;
-    return h.replace(/<div class="ttl">[\s\S]*?<\/span><\/div>/, `<div class="ttl">${inner}</div>`);
+    else inner = `<b class="ttl-ar">${arName(n)}</b><span>${n}. ${esc(s.fr)} · ${s.a.length} ${t('ayasWord')}</span>`;
+    h = h.replace(/<div class="ttl">[\s\S]*?<\/span><\/div>/, `<div class="ttl">${inner}</div>`);
+    // Basmala écrite comme dans le texte uthmani de référence
+    h = h.split('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ').join('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ');
+    // Navigation dans le sens de lecture du Coran : sourate suivante à gauche, précédente à droite
+    if (!page) {
+      const card = (m, side) => `<button class="spg spg-${side}" data-act="open" data-s="${m}">
+        <span class="spg-dir">${side === 'next' ? I.chevL + L('Sourate suivante', 'السورة التالية') : L('Sourate précédente', 'السورة السابقة') + I.chevR}</span>
+        <span class="spg-ar">${arName(m)}</span>
+        <span class="spg-fr">${m}. ${esc(sur(m).fr)}</span></button>`;
+      h = h.replace(/<div class="pager">[\s\S]*<\/div>\s*$/, `<div class="pager spager">${n < 114 ? card(n + 1, 'next') : '<span></span>'}${n > 1 ? card(n - 1, 'prev') : '<span></span>'}</div>`);
+    }
+    return h;
   };
   const baseHome = homeView;
   homeView = function () {

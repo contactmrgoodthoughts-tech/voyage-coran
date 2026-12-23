@@ -33,3 +33,12 @@
 .dock .info b .dk-ar,.dk-ar{font-family:var(--font-quran);font-size:23px;line-height:1.5;font-weight:400}
 .rhead .ttl .ttl-ar{font-family:var(--font-quran);font-size:22px;line-height:1.55;font-weight:400}
 .resume .v-ar{font-family:var(--font-quran);font-size:28px;line-height:1.5;font-weight:400}
+/* Navigation entre sourates : ordre du Coran (suivante à gauche) */
+.spager{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch;padding:14px 0}
+.spg{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);min-width:0}
+.spg-next{align-items:flex-start;text-align:left}
+.spg-prev{align-items:flex-end;text-align:right}
+.spg-dir{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
+.spg-dir svg{width:15px;height:15px}
+.spg-ar{font-family:var(--font-quran);font-size:24px;line-height:1.6;color:var(--primary)}
+.spg-fr{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
