@@ -42,3 +42,25 @@
 .spg-dir svg{width:15px;height:15px}
 .spg-ar{font-family:var(--font-quran);font-size:24px;line-height:1.6;color:var(--primary)}
 .spg-fr{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+/* En-tête de sourate façon mushaf : plus d'air, plus majestueux */
+.rhead{padding:10px 8px}
+.rhead .ttl .ttl-ar{display:block;line-height:2;padding-top:2px}
+.rhead .ttl span{line-height:1.3}
+.sbanner{padding:22px 0 8px}
+.sbanner .nm{position:relative;margin:0 auto;max-width:520px;padding:14px 56px 22px;font-size:50px;line-height:2.1;color:var(--primary-ink);
+  background:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.08),transparent 70%),var(--primary);
+  border:5px double var(--gold);border-radius:20px;box-shadow:0 10px 28px rgba(0,0,0,.12),inset 0 0 0 6px var(--primary),inset 0 0 0 7px rgba(255,255,255,.18)}
+.sbanner .nm::before,.sbanner .nm::after{content:"۞";position:absolute;top:50%;transform:translateY(-50%);font-family:var(--font-quran);font-size:30px;line-height:1;color:var(--gold)}
+.sbanner .nm::before{left:18px}
+.sbanner .nm::after{right:18px}
+.sbanner .sub{margin-top:16px;font-size:15px;letter-spacing:.02em;line-height:1.6}
+.sbanner .spct{margin-top:18px}
+.sbanner .tools{margin-top:18px;gap:10px}
+.basmala{font-size:calc(var(--qsize)*1.05);line-height:2.4;padding:26px 0 14px}
+.aya{padding:26px 8px 18px}
+.aya .q{line-height:2.45;word-spacing:4px}
+.aya .tr{margin-top:12px}
+@media (max-width:420px){.sbanner .nm{font-size:42px;padding:12px 44px 18px}.sbanner .nm::before{left:12px}.sbanner .nm::after{right:12px}.sbanner .nm::before,.sbanner .nm::after{font-size:24px}}
+/* En thème sombre, le bandeau garde un vert profond */
+:root[data-theme="dark"] .sbanner .nm{background:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.06),transparent 70%),#12403B;color:#F3EEDF;box-shadow:0 10px 28px rgba(0,0,0,.35),inset 0 0 0 6px #12403B,inset 0 0 0 7px rgba(255,255,255,.16)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]):not([data-theme="sepia"]) .sbanner .nm{background:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.06),transparent 70%),#12403B;color:#F3EEDF;box-shadow:0 10px 28px rgba(0,0,0,.35),inset 0 0 0 6px #12403B,inset 0 0 0 7px rgba(255,255,255,.16)}}
