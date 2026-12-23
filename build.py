@@ -2,6 +2,10 @@
 Lancé automatiquement par GitHub Actions à chaque mise à jour du dépôt."""
 import json, os, re, shutil, hashlib, math, urllib.request, datetime
 from tjfix import project, reference
+import re as _re
+# Signe de pause (ۖ ۗ ۚ ۛ …) : posé sur la fin du mot, comme dans le mushaf imprimé
+from tjzwj import zwj
+keepmark = lambda t: zwj(_re.sub(r' (?=(?:\[[a-z]\[)?[\u06D6-\u06DC])', '', t))
 from PIL import Image, ImageDraw
 
 OUT = 'site'
@@ -13,7 +17,7 @@ def get(url, raw=False):
 
 shutil.rmtree(OUT, ignore_errors=True)
 for d in ('data', 'fonts', 'icons'): os.makedirs(f'{OUT}/{d}')
-for f in ('index.html', 'styles.css', 'tajweed.css', 'ecoute.css', 'app.js', 'tajweed.js', 'ecoute.js', 'fond.js', 'fluide.js', 'tafsir.js', 'manifest.webmanifest'): shutil.copy(f, f'{OUT}/{f}')
+for f in ('index.html', 'styles.css', 'tajweed.css', 'ecoute.css', 'app.js', 'tajweed.js', 'ecoute.js', 'fond.js', 'fluide.js', 'tafsir.js', 'mushaf.js', 'manifest.webmanifest'): shutil.copy(f, f'{OUT}/{f}')
 
 # --- Texte du Coran ---
 FR = ("L'Ouverture|La Vache|La Famille d'Imran|Les Femmes|La Table servie|Les Bestiaux|Al-A'raf|Le Butin|Le Repentir|Jonas|Houd|Joseph|Le Tonnerre|Abraham|Al-Hijr|Les Abeilles|Le Voyage nocturne|La Caverne|Marie|Ta-Ha|Les Prophètes|Le Pèlerinage|Les Croyants|La Lumière|Le Discernement|Les Poètes|Les Fourmis|Le Récit|L'Araignée|Les Romains|Luqman|La Prosternation|Les Coalisés|Saba|Le Créateur|Ya-Sin|Les Rangées|Sad|Les Groupes|Le Pardonneur|Les Versets détaillés|La Consultation|L'Ornement|La Fumée|L'Agenouillée|Al-Ahqaf|Muhammad|La Victoire éclatante|Les Appartements|Qaf|Qui éparpillent|At-Tur|L'Étoile|La Lune|Le Tout Miséricordieux|L'Événement|Le Fer|La Discussion|L'Exode|L'Éprouvée|Le Rang|Le Vendredi|Les Hypocrites|La Grande Perte|Le Divorce|L'Interdiction|La Royauté|La Plume|Celle qui montre la vérité|Les Voies d'ascension|Noé|Les Djinns|L'Enveloppé|Le Revêtu d'un manteau|La Résurrection|L'Homme|Les Envoyés|La Nouvelle|Les Anges qui arrachent les âmes|Il s'est renfrogné|L'Obscurcissement|La Rupture|Les Fraudeurs|La Déchirure|Les Constellations|L'Astre nocturne|Le Très-Haut|L'Enveloppante|L'Aube|La Cité|Le Soleil|La Nuit|Le Jour montant|L'Ouverture de la poitrine|Le Figuier|L'Adhérence|La Destinée|La Preuve|La Secousse|Les Coursiers|Le Fracas|La Course aux richesses|Le Temps|Les Calomniateurs|L'Éléphant|Quraych|L'Ustensile|L'Abondance|Les Infidèles|Les Secours|Les Fibres|Le Monothéisme pur|L'Aube naissante|Les Hommes").split('|')
@@ -27,12 +31,31 @@ fr = json.loads(get('https://api.alquran.cloud/v1/quran/fr.hamidullah'))['data']
 out = []
 # Texte affiché = texte uthmani de référence (Tanzil) ; couleurs du tajwid reprojetées dessus
 for s, f, u in zip(tj, fr, ut):
-    ay = [[project(a['text'], reference(c['text'], s['number'], c['numberInSurah'])), b['text'], a['juz'], a['page'], a['hizbQuarter'], 1 if a['sajda'] else 0]
+    ay = [[keepmark(project(a['text'], reference(c['text'], s['number'], c['numberInSurah']))), b['text'], a['juz'], a['page'], a['hizbQuarter'], 1 if a['sajda'] else 0]
           for a, b, c in zip(s['ayahs'], f['ayahs'], u['ayahs'])]
     out.append({'n': s['number'], 'ar': s['name'], 'tr': s['englishName'], 'fr': FR[s['number'] - 1],
                 't': 'M' if s['revelationType'] == 'Meccan' else 'D', 'pdf': PDF[s['number']], 'a': ay})
 assert sum(len(s['a']) for s in out) == 6236
 json.dump(out, open(f'{OUT}/data/quran.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+
+# --- Mushaf tajwid (Ayat) : position de la fin de chaque verset sur les 604 pages ---
+import concurrent.futures, time
+def hl(p):
+    for k in range(6):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(f'https://quran.ksu.edu.sa/interface.php?ui=pc&do=hilites&mosshaf=tajweed&t=28&page={p}', headers=UA), timeout=25) as r:
+                return json.loads(r.read())[str(p)]
+        except Exception: time.sleep(2 + 2 * k)
+    raise RuntimeError(f'positions page {p}')
+try:
+    with concurrent.futures.ThreadPoolExecutor(8) as ex: HL = dict(zip(range(1, 605), ex.map(hl, range(1, 605))))
+    B64 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_'
+    pos = [xy for p in range(1, 605) for _, xy in sorted(HL[p].items(), key=lambda kv: tuple(map(int, kv[0].split('_'))))]
+    assert len(pos) == 6236
+    open(f'{OUT}/mushaf.json', 'w').write(json.dumps({'v': 1, 'd': ''.join(B64[x // 64] + B64[x % 64] + B64[y // 64] + B64[y % 64] for x, y in pos)}, separators=(',', ':')))
+except Exception as e:  # serveur Ayat indisponible : on garde les positions déjà publiées
+    print('Positions Ayat indisponibles :', e)
+    open(f'{OUT}/mushaf.json', 'wb').write(get('https://contactmrgoodthoughts-tech.github.io/voyage-coran/mushaf.json', raw=True))
 
 # --- Polices (hébergées localement pour le hors ligne) ---
 css_all = ''.join(get('https://fonts.googleapis.com/css2?family=' + fam + '&display=swap') for fam in
