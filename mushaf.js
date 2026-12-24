@@ -67,7 +67,6 @@
       <button class="icon-btn" data-act="nav" data-v="home" aria-label="${t('home')}">${I.back}</button>
       <div class="ttl mttl"><b class="ttl-ar">${surs.map(arName).join(' · ')}</b><span>${surs.length > 1 ? `${surs[0]}–${surs[surs.length - 1]}` : `${surs[0]}. ${esc(sur(surs[0]).fr)}`} · ${t('page')} ${p} · ${t('juz')} ${juz}</span></div>
       <button class="icon-btn" data-act="toggle" data-k="readMode" aria-pressed="true" title="${t('modeList')}">${I.list}</button>
-      <button class="icon-btn" data-act="toggle" data-k="hide" aria-pressed="${S().hide}" title="${t('hide')}">${S().hide ? I.eyeoff : I.eye}</button>
       <button class="icon-btn" data-act="toggle" data-k="trans" aria-pressed="${S().trans}" title="${t('translation')}">${I.trans}</button>
     </div>`;
     const zones = rects(p).map(z => {
@@ -91,12 +90,12 @@
     }).join('')}</ul>` : '';
     return head + `<div class="mwrap">
       <div class="mtools">
-        <button class="btn sm gold" data-mx="readpage">${I.play}${L('Écouter la page', 'استماع الصفحة')}</button>
-        <button class="btn primary sm" data-act="repsheet">${I.rep}${t('repetition')}</button>
-        <button class="btn sm" data-mx="follow" aria-pressed="${S().mFollow !== false}">${I.book}${L('Tafsir en direct', 'التفسير المباشر')}</button>
+        <button class="btn sm primary" data-mx="revpage">${I.rep}${L('Réviser cette page', 'مراجعة الصفحة')}</button>
+        <button class="btn sm gold" data-mx="lsn">${I.play}${L('Écouter la sourate', 'استماع السورة')}</button>
+        <button class="btn sm" data-mx="follow" aria-pressed="${S().mFollow !== false}">${I.book}${L('Tafsir', 'التفسير')}</button>
         <button class="btn sm" data-mx="offline">${I.dl}${L('Hors ligne', 'دون اتصال')}</button>
       </div>
-      <div class="mpage ${S().hide ? 'hidem' : ''}" id="mpage" data-p="${p}">
+      <div class="mpage" id="mpage" data-p="${p}">
         <img src="${IMG(p)}" alt="${t('page')} ${p}" width="${IW}" height="${IH}" draggable="false" decoding="async">
         <div class="mov">${zones}</div>
         <div class="merr" hidden><p>${L('Cette page n’est pas encore enregistrée pour le hors ligne.', 'هذه الصفحة غير محفوظة')}</p><button class="btn sm" data-act="toggle" data-k="readMode">${L('Lire en mode texte', 'عرض النص')}</button></div>
@@ -104,17 +103,10 @@
       ${S().mFollow !== false ? '<div class="mfol" id="mfol"></div>' : ''}
       <div class="small muted mjz">${t('juz')} ${juz} · ${t('page')} ${toAr(p)} · ${p}</div>
       ${pager}${tr}
-      ${S().hide ? `<p class="small muted mhint">${L('Mode mémorisation : touche un verset caché pour le révéler, puis touche-le pour voir son tafsir ; l’audio peut tourner en même temps.', 'وضع الحفظ: المس الآية لإظهارها')}</p>` : ''}
     </div>`;
   }
 
   function markCur() {
-    $$('.mr.cur,.mtr li.cur').forEach(e => e.classList.remove('cur'));
-    const it = PL.queue[PL.i];
-    if (it && !it.basm && PL.queue.length && !PL.finished) {
-      $$(`.mr[data-mk="${it.s}:${it.a}"]`).forEach(e => e.classList.add('cur'));
-      const li = document.getElementById(`mt-${it.s}-${it.a}`); if (li) li.classList.add('cur');
-    }
     $$('.mr.sel').forEach(e => e.classList.remove('sel'));
     if (sel) $$(`.mr[data-mk="${sel}"]`).forEach(e => e.classList.add('sel'));
     follow();
@@ -122,21 +114,18 @@
   /* Panneau « verset en cours » : traduction + tafsir qui suivent l'audio ou le verset touché */
   let folKey = '';
   function curAya() {
-    const it = PL.queue[PL.i], onPage = it && !it.basm && !PL.finished && PAGES[S().page].some(x => x[0] === it.s && x[1] === it.a);
-    if (onPage && PL.playing) return [it.s, it.a];
     if (sel) return sel.split(':').map(Number);
-    if (onPage) return [it.s, it.a];
     const l = S().last; if (l && PAGES[S().page].some(x => x[0] === l.s && x[1] === l.a)) return [l.s, l.a];
     return PAGES[S().page][0];
   }
   async function follow(force) {
     const box = document.getElementById('mfol'); if (!box) return;
     const [s, a] = curAya(), k = s + ':' + a; if (k === folKey && !force && box.dataset.ok) return; folKey = k; box.dataset.ok = '';
-    const playing = PL.playing && PL.queue[PL.i] && PL.queue[PL.i].s === s && PL.queue[PL.i].a === a;
+    const playing = false;
     const st = effStatus(key(s, a));
     const top = `<div class="mfh">${med(a, st)}<b><span class="ttl-ar">${arName(s)}</span> · ${s}:${a}</b>${playing ? `<span class="mlive">${L('en lecture', 'يتلى الآن')}</span>` : ''}
       <button class="icon-btn" data-act="quick" data-s="${s}" data-a="${a}" aria-pressed="${st >= 2}" aria-label="${t('markLearned')}">${I.check}</button>
-      <button class="icon-btn" data-act="playfrom" data-s="${s}" data-a="${a}" aria-label="${t('playFrom')}">${I.play}</button></div>
+      <button class="icon-btn" data-mx="revaya" data-s="${s}" data-a="${a}" aria-label="${L('Réviser ce verset', 'مراجعة الآية')}">${I.rep}</button></div>
       <p class="mftr" dir="ltr">${esc(ayaData(s, a)[1])}</p>`;
     box.innerHTML = top + `<p class="small muted">…</p>`;
     const d = await getTafsir('fr', s).catch(() => null);
@@ -181,12 +170,9 @@
 
   const baseHl = highlight;
   highlight = function (it) {
+    // En lecture (mushaf), la page reste où tu lis : l'audio (Révision / Audio) ne la fait plus bouger
+    if (S().view === 'read' && (isM() || (PL.cfg && PL.cfg.rev))) { if (it) S().last = { s: it.s, a: it.a }; return; }
     baseHl(it);
-    if (!isM() || S().view !== 'read' || !it) return;
-    const p = pageOf(it.s, it.a);
-    if (PL.playing) sel = null;
-    if (p !== S().page) { S().page = p; S().surah = it.s; save(); render(); scrollTo(0, 0); return; }
-    markCur();
   };
 
   function goPage(p) {
@@ -223,7 +209,6 @@
     const z = e.target.closest('.mr');
     if (z) {
       const [s, a] = z.dataset.mk.split(':').map(Number);
-      if (S().hide && !z.classList.contains('rev')) { $$(`.mr[data-mk="${s}:${a}"]`).forEach(x => x.classList.add('rev')); return; }
       const again = sel === `${s}:${a}`;
       sel = `${s}:${a}`; S().surah = s; S().last = { s, a }; save(); markCur();
       if (again || S().mFollow === false) ayaSheet(s, a);
@@ -234,7 +219,9 @@
     if (li && !e.target.closest('button')) { const [s, a] = li.dataset.mt.split(':').map(Number); sel = `${s}:${a}`; S().surah = s; markCur(); ayaSheet(s, a); return; }
     const mp = e.target.closest('[data-mp]'); if (mp) { goPage(S().page + +mp.dataset.mp); return; }
     const mx = e.target.closest('[data-mx]'); if (!mx) return;
-    if (mx.dataset.mx === 'readpage') { const [s, a] = PAGES[S().page][0]; startRead(s, a); }
+    if (mx.dataset.mx === 'revpage') { const it = PAGES[S().page], s = it[0][0], own = it.filter(x => x[0] === s); if (window.REVISION) REVISION.open(s, own[0][1], own[own.length - 1][1]); }
+    else if (mx.dataset.mx === 'revaya') { if (window.REVISION) REVISION.open(+mx.dataset.s, +mx.dataset.a, +mx.dataset.a); }
+    else if (mx.dataset.mx === 'lsn') { const n = PAGES[S().page][0][0]; S().view = 'listen'; render(); scrollTo(0, 0); setTimeout(() => { const b = document.querySelector(`[data-l="play"][data-s="${n}"]`); if (b) b.click(); }, 50); }
     else if (mx.dataset.mx === 'offline') offlineSheet();
     else if (mx.dataset.mx === 'follow') { S().mFollow = S().mFollow === false; save(); redraw(); }
     else if (mx.dataset.mx === 'dlsur') dl(pagesOfSurah(currentSurah()));
@@ -270,6 +257,7 @@
     }); });
     return `<div class="mcrop" style="aspect-ratio:${w}/${h}"><img src="${IMG(p)}" alt="" draggable="false" style="width:${(IW / w * 100).toFixed(3)}%;left:${(-x0 / w * 100).toFixed(3)}%;top:${(-y0 / h * 100).toFixed(3)}%" onerror="this.parentNode.hidden=true;this.parentNode.nextElementSibling.hidden=false">${masks}</div>`;
   }
+  window.MUSHAF = { crop: cropHtml, pageOf };
   const baseAS = ayaSheet;
   ayaSheet = function (s, a) { SA = [s, a]; return baseAS(s, a); };
   const baseTS = tafsirSheet;
